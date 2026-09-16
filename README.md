@@ -1,58 +1,34 @@
 # GPT-SoVITS-v2pro-TTS-Adapter
-适配 NVIDIA 50 系显卡，修复 Luna 翻译器 API 对接问题的 GPT-SoVITS-v2pro TTS 接口补丁
 
----
+A personal `api.py` replacement and Windows launch-script example for a compatible [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS) installation. It is not a standalone TTS application: this repository contains no models, dependencies, runtime, or GPT-SoVITS source tree.
 
-## 📌 解决的问题
-1.  **50 系显卡适配**：修复了 GPT-SoVITS-v2pro 在 NVIDIA RTX 50 系列显卡上运行 TTS 接口时的兼容性问题。
-2.  **Luna API 对接修复**：修正了与 Luna 翻译器语言 API 的接口调用逻辑，解决了连接失败和参数不匹配的问题。
-3.  **一键启动**：提供批处理脚本，可直接启动 TTS 推理接口，无需启动训练模块，简化部署流程。
+The Python file provides the usual FastAPI endpoints and adds a `/tts` endpoint that accepts reference-audio fields used by Luna-compatible clients. It does not call a Luna translation service and does not use, store, or require a Luna API key.
 
----
+## Setup
 
-## 📋 环境要求
--   **系统**：Windows 10/11
--   **显卡**：NVIDIA RTX 50 系列（建议驱动版本 ≥ 550）
--   **Python**：3.9 ~ 3.11
--   **依赖**：需先完成原版 GPT-SoVITS-v2pro 的环境配置（PyTorch、transformers 等）
--   **其他**：Luna 翻译器 API 密钥（需自行申请）
+1. Prepare a compatible GPT-SoVITS checkout, its Python environment, pretrained assets, and the models you intend to use. Follow the upstream project's instructions for those prerequisites.
+2. Back up that checkout's existing `api.py`.
+3. Copy this repository's actual file, `api_50series_luna_fix.py.py`, into the checkout root and rename the copy to `api.py`.
+4. Copy and edit `translator.bat` only if its layout fits your installation.
 
----
+`translator.bat` is a personal configuration example. It expects `runtime\python.exe`, contains absolute `E:\AI\...` paths, and supplies one local model and reference-audio configuration. Before using it, update the runtime path, both model paths, reference audio, reference text/language, and port for your own machine. Check the non-ASCII reference text and punctuation as well; their encoding may need correction in your local copy. It starts `api.py`; it does not install dependencies or download models.
 
-## 🚀 使用步骤
+After editing it, run `translator.bat` from the GPT-SoVITS checkout root. The checked-in launcher uses port **9884**. Once startup succeeds, open `http://127.0.0.1:9884/docs` to inspect the FastAPI request schema, or configure your client to use `http://127.0.0.1:9884/tts`.
 
-### 1. 准备工作
-1.  克隆或下载原版 GPT-SoVITS-v2pro 项目，并完成环境配置和模型下载。
-    ```bash
-    git clone https://github.com/RVC-Boss/GPT-SoVITS.git
-    ```
+The added route is **GET `/tts`**. Its query fields are `text`, `text_lang` (default `ja`), `speed_factor` (default `1.0`), `refer_wav_path`, `prompt_text`, and `prompt_language`. Configure the last three through the request or the launcher's default reference settings; the audio path is a path on the server machine. A minimal request, after those defaults are configured, is `/tts?text=Hello&text_lang=en`. Use a language supported by your selected model.
 
-### 2. 部署补丁
-1.  备份原版项目根目录下的 `api.py` 文件（重命名为 `api_original.py`）。
-2.  将本项目中的 `api_50series_luna_fix.py` 复制到原版项目根目录，并**重命名为 `api.py`**。
-3.  将本项目中的 `translator.bat` 复制到原版项目根目录。
+## Scope and limitations
 
-### 3. 启动接口
-1.  双击运行 `translator.bat` 脚本。
-2.  等待终端显示接口启动成功的提示（如 `TTS API running on http://127.0.0.1:9880`）。
-3.  使用 Luna 翻译器或其他客户端向该地址发送 TTS 请求。
+- The script accepts the generic `cuda` and `cpu` device settings and GPT-SoVITS precision options inherited from the API file.
+- This repository does not establish compatibility with a particular GPU model, NVIDIA driver, CUDA version, or GPT-SoVITS release. Check those combinations against your installed upstream environment.
+- The supplied code was syntax-checked, but an end-to-end startup and audio inference test was not performed here because the required upstream runtime, dependencies, models, and GPU environment are not part of this repository.
+- The API file defaults to binding `0.0.0.0` and has no authentication layer in this script. For local use, add `-a 127.0.0.1` to the launch command; do not expose its model/control endpoints directly to an untrusted network.
 
----
+## Files
 
-## 📁 文件说明
--   `api_50series_luna_fix.py`：核心适配文件，基于原版 `api.py` 修改，包含 50 系显卡适配和 Luna API 修复代码。
--   `translator.bat`：一键启动脚本，用于快速启动 TTS 接口，检查 Python 环境并执行 `api.py`。
+- `api_50series_luna_fix.py.py` — replacement API file to copy into a compatible GPT-SoVITS checkout as `api.py`.
+- `translator.bat` — editable Windows launch example with machine-specific paths.
 
----
+## Attribution and license
 
-## ⚠️ 注意事项
--   本补丁仅修改 TTS 接口相关代码，不影响原版项目的训练功能。
--   请妥善保管你的 Luna API 密钥，不要硬编码在代码中或泄露给他人。
--   如果接口启动失败，请检查 Python 环境、显卡驱动和模型路径是否正确。
-
----
-
-## 🙏 致谢
-本项目基于 [GPT-SoVITS-v2pro](https://github.com/RVC-Boss/GPT-SoVITS) 开发，感谢原作者的开源贡献。
-还有B站綾儀梨子木大佬一键启动文件的贡献，BV1naubz4EdQ，如有侵权请联系删除
----
+This repository is based on [GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS). The launcher also acknowledges the Bilibili contributor 綾儀梨子木 (BV1naubz4EdQ). This repository is released under the included MIT License.
